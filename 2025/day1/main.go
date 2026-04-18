@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 )
@@ -12,41 +11,62 @@ const (
 	max = 100
 )
 
-func main() {
-	input, err := os.Open("input.txt")
-	if err != nil {
-		log.Fatal("failed to open input file")
-	}
-	defer input.Close()
+type AssignmentPart int
 
-	count := 0
-	current := 50
+const (
+	Part1 AssignmentPart = iota
+	Part2
+)
+
+type State struct {
+	result int
+	currentPosition int
+}
+
+func main() {
+	input, _ := os.Open("input.txt")
+	defer input.Close()
 	
+	state := State{
+		result: 0,
+		currentPosition: 50,
+	}
+
+	algorithm := Part2
+
 	scanner := bufio.NewScanner(input)
 	for scanner.Scan() {
-		line := scanner.Text()
-		
-		direction := string(line[0])
-		amount, err := strconv.Atoi(line[1:])
-		if err != nil {
-			fmt.Println("error while converting amount to integer")
-		}
+		instructionLine := scanner.Text()
+
+		direction := string(instructionLine[0])
+		amount, _ := strconv.Atoi(instructionLine[1:])
 
 		for range amount {
 			switch direction {
 			case "R":
-				current++
+				state.currentPosition++
 			case "L":
-				current--
+				state.currentPosition--
 			}
 
-			current %= max
+			state.currentPosition %= max
 
-			if current == 0 {
-				count++
+			if algorithm == Part2 {
+				checkPosition(&state)
 			}
 		}
-	}
 
-	fmt.Println("Result: ", count)
+		if algorithm == Part1 {
+			checkPosition(&state)
+		}
+		
+	}
+	
+	fmt.Println("Result: ", state.result)
+}
+
+func checkPosition(state *State) {
+	if state.currentPosition == 0 {
+		state.result++
+	}
 }
