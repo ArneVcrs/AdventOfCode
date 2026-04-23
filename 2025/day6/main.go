@@ -8,48 +8,78 @@ import (
 	"strings"
 )
 
-
 func main() {
 	input, _ := os.Open("input.txt")
 	defer input.Close()
 
 	scanner := bufio.NewScanner(input)
 
-	numbers := [][]int{}
-	operators := []string{}
+	grid := [][]string{}
+	maxLen := 0
 
 	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-
-		for idx, field := range fields {
-			number, err := strconv.Atoi(field)
-			if err != nil {
-				operators = append(operators, field)
-			} else {
-				if idx >= len(numbers) {
-					numbers = append(numbers, []int{number})
-				} else {
-					numbers[idx] = append(numbers[idx], number)
-				}	
-			}	
+		line := strings.Split(scanner.Text(), "")
+		if len(line) > maxLen {
+			maxLen = len(line)
 		}
+		grid = append(grid, line)
 	}
 
 	result := 0
+	var currentNums []int
+	currentOp := ""
 
-	for idx, mathProblem := range numbers {
-		operator := operators[idx]
-		mathProblemResult := mathProblem[0]
-		
-		for _, number := range mathProblem[1:] {
-			switch operator {
+	for i := maxLen - 1; i >= 0; i-- {
+		isBlank := true
+		colNumStr := ""
+
+		for j := 0; j < len(grid); j++ {
+			if i < len(grid[j]) {
+				element := grid[j][i]
+				if element != " " {
+					isBlank = false
+					if element == "+" || element == "*" {
+						currentOp = element
+					} else {
+						colNumStr += element
+					}
+				}
+			}
+		}
+
+		if colNumStr != "" {
+			num, _ := strconv.Atoi(colNumStr)
+			currentNums = append(currentNums, num)
+		}
+
+		if isBlank {
+			if len(currentNums) > 0 {
+				mathProblemResult := currentNums[0]
+				for _, number := range currentNums[1:] {
+					switch currentOp {
+					case "+":
+						mathProblemResult += number
+					case "*":
+						mathProblemResult *= number
+					}
+				}
+				result += mathProblemResult
+				currentNums = []int{}
+				currentOp = ""
+			}
+		}
+	}
+
+	if len(currentNums) > 0 {
+		mathProblemResult := currentNums[0]
+		for _, number := range currentNums[1:] {
+			switch currentOp {
 			case "+":
 				mathProblemResult += number
 			case "*":
 				mathProblemResult *= number
 			}
 		}
-
 		result += mathProblemResult
 	}
 
