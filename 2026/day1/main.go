@@ -58,26 +58,16 @@ func part2(counters [1000]int) int {
 			continue
 		}
 		if (count < count1 && id2 != 0 && id3 != 0) && (count2 <= count1 && count3 <= count1) {
-			println("old1", id1, count1)
-			println("new1", id, count)
 			id1 = id
 			count1 = count
 		} else if (count < count2 && id3 != 0) && (count3 <= count2) {
-			println("old2", id2, count2)
-			println("new2", id, count)
 			id2 = id
 			count2 = count
 		} else if count < count3 {
-			println("old3", id3, count3)
-			println("new3", id, count)
 			id3 = id
 			count3 = count
 		}
 	}
-	println(id1, count1)
-	println(id2, count2)
-	println(id3, count3)
-	fmt.Println(counters)
 
 	return id1 * id2 * id3
 }
