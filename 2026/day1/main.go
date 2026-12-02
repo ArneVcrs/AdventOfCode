@@ -7,6 +7,10 @@ import (
 	"strconv"
 )
 
+type Entry struct {
+	id, count int
+}
+
 func parse(filename string) [1000]int {
 	input, _ := os.Open(filename)
 	defer input.Close()
@@ -30,23 +34,22 @@ func parse(filename string) [1000]int {
 }
 
 func part1(counters [1000]int) int {
-	var id1, id2, id3 int
-	var count1, count2, count3 int
+	top3 := [3]Entry{}
 
 	for id, count := range counters {
-		if count > count1 && id2 != 0 && id3 != 0 {
-			id1 = id
-			count1 = count
-		} else if count > count2 && id3 != 0 {
-			id2 = id
-			count2 = count
-		} else if count > count3 {
-			id3 = id
-			count3 = count
+		if count > top3[0].count {
+			top3[2] = top3[1]
+			top3[1] = top3[0]
+			top3[0] = Entry{id, count}
+		} else if count > top3[1].count {
+			top3[2] = top3[1]
+			top3[1] = Entry{id, count}
+		} else if count > top3[2].count {
+			top3[2] = Entry{id, count}
 		}
 	}
 
-	return id1 * id2 * id3
+	return top3[0].id * top3[1].id * top3[2].id
 }
 
 func part2(counters [1000]int) int {
