@@ -53,26 +53,29 @@ func part1(counters [1000]int) int {
 }
 
 func part2(counters [1000]int) int {
-	var id1, id2, id3 int
-	var count1, count2, count3 = 1000, 1000, 1000
+	top3 := [3]Entry{
+		{count: 1000},
+		{count: 1000},
+		{count: 1000},
+	}
 
 	for id, count := range counters {
 		if count == 0 {
 			continue
 		}
-		if (count < count1 && id2 != 0 && id3 != 0) && (count2 <= count1 && count3 <= count1) {
-			id1 = id
-			count1 = count
-		} else if (count < count2 && id3 != 0) && (count3 <= count2) {
-			id2 = id
-			count2 = count
-		} else if count < count3 {
-			id3 = id
-			count3 = count
+		if count < top3[0].count {
+			top3[2] = top3[1]
+			top3[1] = top3[0]
+			top3[0] = Entry{id, count}
+		} else if count < top3[1].count {
+			top3[2] = top3[1]
+			top3[1] = Entry{id, count}
+		} else if count < top3[2].count {
+			top3[2] = Entry{id, count}
 		}
 	}
 
-	return id1 * id2 * id3
+	return top3[0].id * top3[1].id * top3[2].id
 }
 
 func main() {
