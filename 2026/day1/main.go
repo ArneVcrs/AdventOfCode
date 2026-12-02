@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -24,11 +25,10 @@ func parse(filename string) []Entry {
 		current, _ := strconv.Atoi(scanner.Text())
 
 		counters[current]++
-
-		if scanner.Err() != nil {
-			fmt.Fprintln(os.Stderr, "error: ", scanner.Err())
-			os.Exit(1)
-		}
+	}
+	if scanner.Err() != nil {
+		fmt.Fprintln(os.Stderr, "error: ", scanner.Err())
+		os.Exit(1)
 	}
 
 	var entries []Entry
@@ -44,7 +44,7 @@ func parse(filename string) []Entry {
 
 func part1(entries []Entry) int {
 	slices.SortFunc(entries, func(a, b Entry) int {
-		return b.count - a.count
+		return cmp.Compare(b.count, a.count)
 	})
 
 	return entries[0].id * entries[1].id * entries[2].id
@@ -52,7 +52,7 @@ func part1(entries []Entry) int {
 
 func part2(entries []Entry) int {
 	slices.SortFunc(entries, func(a, b Entry) int {
-		return a.count - b.count
+		return cmp.Compare(a.count, b.count)
 	})
 
 	return entries[0].id * entries[1].id * entries[2].id
