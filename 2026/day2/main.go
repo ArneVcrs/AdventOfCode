@@ -1,42 +1,57 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
+	"slices"
 )
 
-var waypoints = map[string]int {
-	"r": 0,
-	"o": 1,
-	"y": 2,
-	"g": 3,
-	"b": 4,
-	"v": 5,
+var waypoints = map[byte]int {
+	'r': 0,
+	'o': 1,
+	'y': 2,
+	'g': 3,
+	'b': 4,
+	'v': 5,
+}
+
+var longestDistanceWaypoints = map[byte]int {
+	'r': 0,
+	'o': 5,
+	'y': 4,
+	'g': 3,
+	'b': 2,
+	'v': 1,
 }
 
 func part1(instructions []byte) int {
 	distanceTravelled := 0
-	currentWaypoint := "r"
+	currentWaypoint := byte('r')
 
 	for _, instruction := range instructions {
-		currentWaypointValue := waypoints[string(currentWaypoint)]
-		nextWaypointValue := waypoints[string(instruction)]
+		currentWaypointValue := waypoints[currentWaypoint]
+		nextWaypointValue := waypoints[instruction]
 		if nextWaypointValue <= currentWaypointValue {
-			distanceTravelled += 6 - (currentWaypointValue - nextWaypointValue)
+			distanceTravelled += len(waypoints) - (currentWaypointValue - nextWaypointValue)
 		} else {
 			distanceTravelled += nextWaypointValue - currentWaypointValue
 		}
-		currentWaypoint = string(instruction)
+		currentWaypoint = instruction
 	}
 	return distanceTravelled
 }
 
-func part2() int {
-	return 0
+func part2(instructions []byte) int {
+	slices.SortFunc(instructions, func(a, b byte) int {
+		return cmp.Compare(longestDistanceWaypoints[a], longestDistanceWaypoints[b])
+	})
+	return part1(instructions)
 }
 
 func main() {
 	instructions, _ := os.ReadFile("input.txt")
 
 	fmt.Println("part1 result:", part1(instructions))
+	fmt.Println("part2 result:", part2(instructions))
 }
