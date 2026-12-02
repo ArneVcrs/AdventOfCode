@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
 )
 
@@ -11,7 +12,7 @@ type Entry struct {
 	id, count int
 }
 
-func parse(filename string) [1000]int {
+func parse(filename string) []Entry {
 	input, _ := os.Open(filename)
 	defer input.Close()
 
@@ -30,52 +31,31 @@ func parse(filename string) [1000]int {
 		}
 	}
 
-	return counters
-}
-
-func part1(counters [1000]int) int {
-	top3 := [3]Entry{}
+	var entries []Entry
 
 	for id, count := range counters {
-		if count > top3[0].count {
-			top3[2] = top3[1]
-			top3[1] = top3[0]
-			top3[0] = Entry{id, count}
-		} else if count > top3[1].count {
-			top3[2] = top3[1]
-			top3[1] = Entry{id, count}
-		} else if count > top3[2].count {
-			top3[2] = Entry{id, count}
+		if count > 0 {
+			entries = append(entries, Entry{id, count})
 		}
 	}
 
-	return top3[0].id * top3[1].id * top3[2].id
+	return entries
 }
 
-func part2(counters [1000]int) int {
-	top3 := [3]Entry{
-		{count: 1000},
-		{count: 1000},
-		{count: 1000},
-	}
+func part1(entries []Entry) int {
+	slices.SortFunc(entries, func(a, b Entry) int {
+		return b.count - a.count
+	})
 
-	for id, count := range counters {
-		if count == 0 {
-			continue
-		}
-		if count < top3[0].count {
-			top3[2] = top3[1]
-			top3[1] = top3[0]
-			top3[0] = Entry{id, count}
-		} else if count < top3[1].count {
-			top3[2] = top3[1]
-			top3[1] = Entry{id, count}
-		} else if count < top3[2].count {
-			top3[2] = Entry{id, count}
-		}
-	}
+	return entries[0].id * entries[1].id * entries[2].id
+}
 
-	return top3[0].id * top3[1].id * top3[2].id
+func part2(entries []Entry) int {
+	slices.SortFunc(entries, func(a, b Entry) int {
+		return a.count - b.count
+	})
+
+	return entries[0].id * entries[1].id * entries[2].id
 }
 
 func main() {
