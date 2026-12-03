@@ -30,55 +30,11 @@ func parse(filename string) [][]byte {
 	return grid
 }
 
-func part1(grid [][]byte) int {
-	squareCount := 0
-	for y, row := range grid {
-		for x, col := range row {
-			if col == '#' {
-				squareCount += countTreeSquares(grid, y, x)
-			}
-		}
-	}
-
-	return squareCount
-}
-
-func countTreeSquares(grid [][]byte, y, x int) int {
-	gridSize := len(grid)
-	squareCount := 0
-
-	for i := 1; i < gridSize; i++ {
-		if y + i >= gridSize || x + i >= gridSize {
-			break
-		}
-
-		if grid[y][x + i] == '#' && grid[y + i][x + i] == '#' && grid[y + i][x] == '#' {
-			squareCount++
-		}
-	}
-
-	return squareCount
-}
-
-func inBounds(grid [][]byte, p Point) bool {
-	return p.y >= 0 && p.y < len(grid) && p.x >= 0 && p.x < len(grid[p.y])
-}
-
-func isTree(grid [][]byte, p Point) bool {
-	return inBounds(grid, p) && grid[p.y][p.x] == '#'
-}
-
-func part2(grid [][]byte) int {
-	var trees []Point
-	for y, row := range grid {
-		for x, cell := range row {
-			if cell == '#' {
-				trees = append(trees, Point{y, x})
-			}
-		}
-	}
+func countTreeSquares(grid [][]byte, includeRotated bool) int {
+	trees := getTrees(grid)
 
 	squareCount := 0
+
 	for i, a := range trees {
 		for j, b := range trees {
 			if i == j {
@@ -87,6 +43,10 @@ func part2(grid [][]byte) int {
 
 			dy := b.y - a.y
 			dx := b.x - a.x
+
+			if !includeRotated && (dy != 0 && dx != 0)  {
+				continue
+			} 
 
 			c := Point{y: b.y + dx, x: b.x - dy}
 			d := Point{y: a.y + dx, x: a.x - dy}
@@ -98,6 +58,35 @@ func part2(grid [][]byte) int {
 	}
 
 	return squareCount / 4
+}
+
+func getTrees(grid [][]byte) []Point {
+	var trees []Point
+	for y, row := range grid {
+		for x, cell := range row {
+			if cell == '#' {
+				trees = append(trees, Point{y, x})
+			}
+		}
+	}
+
+	return trees
+}
+
+func isInBounds(grid [][]byte, p Point) bool {
+	return p.y >= 0 && p.y < len(grid) && p.x >= 0 && p.x < len(grid[p.y])
+}
+
+func isTree(grid [][]byte, p Point) bool {
+	return isInBounds(grid, p) && grid[p.y][p.x] == '#'
+}
+
+func part1(grid [][]byte) int {
+	return countTreeSquares(grid, false)
+}
+
+func part2(grid [][]byte) int {
+	return countTreeSquares(grid, true)
 }
 
 func main() {
