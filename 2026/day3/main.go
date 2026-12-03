@@ -6,6 +6,10 @@ import (
 	"os"
 )
 
+type Point struct {
+	y, x int
+}
+
 func parse(filename string) [][]byte {
 	input, _ := os.Open(filename)
 	defer input.Close()
@@ -56,12 +60,12 @@ func countTreeSquares(grid [][]byte, y, x int) int {
 	return squareCount
 }
 
-type Point struct {
-	y, x int
-}
-
 func inBounds(grid [][]byte, p Point) bool {
 	return p.y >= 0 && p.y < len(grid) && p.x >= 0 && p.x < len(grid[p.y])
+}
+
+func isTree(grid [][]byte, p Point) bool {
+	return inBounds(grid, p) && grid[p.y][p.x] == '#'
 }
 
 func part2(grid [][]byte) int {
@@ -87,7 +91,7 @@ func part2(grid [][]byte) int {
 			c := Point{y: b.y + dx, x: b.x - dy}
 			d := Point{y: a.y + dx, x: a.x - dy}
 
-			if inBounds(grid, c) && inBounds(grid, d) && grid[c.y][c.x] == '#' && grid[d.y][d.x] == '#' {
+			if isTree(grid, c) && isTree(grid, d) {
 				squareCount++
 			}
 		}
