@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"strings"
 )
 
 func parse(filename string) []string {
@@ -56,13 +57,15 @@ func part1(barcodes []string) int {
 	return instructionCount
 }
 
-func part2() int {
-	return 0
+func part2(barcodes []string) int {
+	barcode := strings.Join(barcodes, "")
+	
+	return part1([]string {barcode})
 }
 
 func main() {
 	barcodes := parse("input.txt")
 
 	fmt.Println("part1 result:", part1(barcodes))
-	fmt.Println("part1 result:", part2())
+	fmt.Println("part1 result:", part2(barcodes))
 }
