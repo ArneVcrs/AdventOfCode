@@ -8,6 +8,7 @@ import (
 )
 
 const start = 0
+const max = 9999
 
 func parse(filename string) []string {
 	input, _ := os.ReadFile(filename)
@@ -55,16 +56,19 @@ func applyButton(value int, button string) int {
 	}
 }
 
-
-func part1(buttons []string) int {
+func findReachableNumbers(buttons []string, maxDepth int)  map[int]bool {
 	reachableNumbers := map[int]bool{start: true}
 	frontier := []int{start}
 
-	for step := 0; step < 3; step++ {
+	for step := 0; len(frontier) > 0 && (maxDepth < 0 || step < maxDepth); step++ {
 		var nextFrontier []int
 		for _, val := range frontier {
 			for _, button := range buttons {
 				nextVal := applyButton(val, button)
+
+				if nextVal > max {
+					nextVal = val
+				}
 
 				if !reachableNumbers[nextVal] {
 					reachableNumbers[nextVal] = true
@@ -74,18 +78,25 @@ func part1(buttons []string) int {
 		}
 		frontier = nextFrontier
 	}
-	
+	return reachableNumbers
+}
+
+
+func part1(buttons []string) int {
+	reachableNumbers := findReachableNumbers(buttons,  3)
 
 	return sum(reachableNumbers)
 }
 
-func part2() int {
-	return 0
+func part2(buttons []string) int {
+	reachableNumbers := findReachableNumbers(buttons, -1)
+
+	return sum(reachableNumbers)
 }
 
 func main() {
 	buttons := parse("input.txt")
 
 	fmt.Println("result part1:", part1(buttons))
-	fmt.Println("result part2:", part2())
+	fmt.Println("result part2:", part2(buttons))
 }
