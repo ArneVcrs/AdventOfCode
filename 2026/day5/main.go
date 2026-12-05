@@ -8,14 +8,19 @@ import (
 )
 
 const start = 0
-const max = 9999
+const maxValue = 9999
 
-func parse(filename string) []string {
+type Button func(int) int
+
+func parse(filename string) []Button {
 	input, _ := os.ReadFile(filename)
 
-	buttons := strings.Split(string(input), " ")
-	for i, button := range buttons {
-		buttons[i] = strings.Trim(button, "[]")
+	buttonStrings := strings.Fields(string(input))
+	var buttons []Button
+
+	for _, buttonString := range buttonStrings {
+		buttonString = strings.Trim(buttonString, "[]")
+		buttons = append(buttons, parseButton(buttonString))
 	}
 
 	return buttons
@@ -29,33 +34,48 @@ func sum(nums map[int]bool) int {
 	return sum
 }
 
-func applyButton(value int, button string) int {
+func parseButton(buttonString string) Button {
 	switch {
-	case len(button) == 1:
-		buttonValue, _ := strconv.Atoi(button)
-		return value * 10 + buttonValue
-	case strings.HasPrefix(button, "*"):
-		buttonValue, _ := strconv.Atoi(string(button[1]))
-		return value * buttonValue
-	case strings.HasPrefix(button, "/"):
-		buttonValue, _ := strconv.Atoi(string(button[1]))
-		return value / buttonValue
-	case strings.Contains(button, "->"):
-		strValue := fmt.Sprintf("%d", value)
-		value, _ := strconv.Atoi(strings.ReplaceAll(strValue, string(button[0]), string(button[3])))
-		return value
-	case button == "oct":
-		octalString := strconv.FormatInt(int64(value),8)
-		value, _ := strconv.Atoi(octalString)
-		return value	
-	case button == "bksp":
-		return int(value/10)
+	case len(buttonString) == 1:
+		buttonValue, _ := strconv.Atoi(buttonString)
+		return func(value int) int {
+			return value * 10 + buttonValue
+		}
+	case strings.HasPrefix(buttonString, "*"):
+		buttonValue, _ := strconv.Atoi(string(buttonString[1]))
+		return func(value int) int {
+			return value * buttonValue
+		}
+
+	case strings.HasPrefix(buttonString, "/"):
+		buttonValue, _ := strconv.Atoi(string(buttonString[1]))
+		return func(value int) int {
+			return value / buttonValue
+		}
+	case strings.Contains(buttonString, "->"):
+		from := string(buttonString[0])
+		to := string(buttonString[3])
+		return func(value int) int {
+			strValue := strconv.Itoa(value)
+			value, _ = strconv.Atoi(strings.ReplaceAll(strValue, from, to))
+			return value	
+		}
+	case buttonString == "oct":
+		return func(value int) int {
+			octalString := strconv.FormatInt(int64(value),8)
+			value, _ = strconv.Atoi(octalString)
+			return value	
+		}
+	case buttonString == "bksp":
+		return func(value int) int {
+			return value / 10
+		}
 	default:
-		panic("Unknown button: " + button)
+		panic("Unknown button: " + buttonString)
 	}
 }
 
-func findReachableNumbers(buttons []string, maxDepth int)  map[int]bool {
+func findReachableNumbers(buttons []Button, maxDepth int)  map[int]bool {
 	reachableNumbers := map[int]bool{start: true}
 	frontier := []int{start}
 
@@ -63,10 +83,10 @@ func findReachableNumbers(buttons []string, maxDepth int)  map[int]bool {
 		var nextFrontier []int
 		for _, val := range frontier {
 			for _, button := range buttons {
-				nextVal := applyButton(val, button)
+				nextVal := button(val)
 
-				if nextVal > max {
-					nextVal = val
+				if nextVal > maxValue {
+					continue
 				}
 
 				if !reachableNumbers[nextVal] {
@@ -81,13 +101,13 @@ func findReachableNumbers(buttons []string, maxDepth int)  map[int]bool {
 }
 
 
-func part1(buttons []string) int {
+func part1(buttons []Button) int {
 	reachableNumbers := findReachableNumbers(buttons,  3)
 
 	return sum(reachableNumbers)
 }
 
-func part2(buttons []string) int {
+func part2(buttons []Button) int {
 	reachableNumbers := findReachableNumbers(buttons, -1)
 
 	return sum(reachableNumbers)
