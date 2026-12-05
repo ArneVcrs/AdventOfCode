@@ -30,29 +30,28 @@ func sum(nums map[int]bool) int {
 }
 
 func applyButton(value int, button string) int {
-	if len(button) == 1 {
+	switch {
+	case len(button) == 1:
 		buttonValue, _ := strconv.Atoi(button)
-		if value == 0 {
-			return buttonValue
-		} else {
-			return value * 10 + buttonValue
-		}
-	} else if button[0] == '*' {
+		return value * 10 + buttonValue
+	case strings.HasPrefix(button, "*"):
 		buttonValue, _ := strconv.Atoi(string(button[1]))
 		return value * buttonValue
-	} else if button[0] == '/' {
+	case strings.HasPrefix(button, "/"):
 		buttonValue, _ := strconv.Atoi(string(button[1]))
 		return value / buttonValue
-	} else if button[2] == '>' {
+	case strings.Contains(button, "->"):
 		strValue := fmt.Sprintf("%d", value)
 		value, _ := strconv.Atoi(strings.ReplaceAll(strValue, string(button[0]), string(button[3])))
 		return value
-	} else if button[0] == 'o' {
+	case button == "oct":
 		octalString := strconv.FormatInt(int64(value),8)
 		value, _ := strconv.Atoi(octalString)
-		return value
-	} else {
+		return value	
+	case button == "bksp":
 		return int(value/10)
+	default:
+		panic("Unknown button: " + button)
 	}
 }
 
