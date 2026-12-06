@@ -9,6 +9,7 @@ import (
 
 func parse(filename string) []string {
 	input, _ := os.Open(filename)
+	defer input.Close()
 	scanner := bufio.NewScanner(input)
 
 	var barcodes []string
