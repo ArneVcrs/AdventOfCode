@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"maps"
 	"os"
-	"slices"
 	"strings"
 )
 
@@ -23,8 +22,8 @@ func (g Graph) AddEdge(from, to string) {
 }
 
 func (g Graph) DeleteNode(node string) {
-	for neighbor := range g[node] {
-		delete(g[neighbor], node)
+	for neighbour := range g[node] {
+		delete(g[neighbour], node)
 	}
 	delete(g, node)
 }
@@ -38,20 +37,46 @@ func (g Graph) FindCorner() string {
 	return ""
 }
 
-func (g Graph) GetNeighbours(node string) []string {
-	return slices.Collect(maps.Keys(g[node]))
-}
-
 func (g Graph) Clone() Graph {
 	clone := make(Graph, len(g))
-	for node, neighbors := range g {
-		clone[node] = maps.Clone(neighbors)
+	for node, neighbours := range g {
+		clone[node] = maps.Clone(neighbours)
 	}
 	return clone
 }
 
+func (g Graph) PruneOuterNodes() {
+	var toDelete []string
+	for node, neighbours := range g {
+		if len(neighbours) < 4 {
+			toDelete = append(toDelete, node)
+		}
+	}
+	for _, node := range toDelete {
+		g.DeleteNode(node)
+	}
+}
+
 type Point struct {
 	X, Y int
+}
+
+func (p Point) Add(other Point) Point { return Point{p.X + other.X, p.Y + other.Y} }
+func (p Point) Sub(other Point) Point { return Point{p.X - other.X, p.Y - other.Y} }
+func (p Point) Rotate90() Point       { return Point{p.Y, -p.X} }
+func (p Point) FlipX() Point          { return Point{-p.X, p.Y} }
+
+func (p Point) Orientations() [8]Point {
+	return [8]Point{
+		{p.X, p.Y},
+		{p.Y, -p.X},
+		{-p.X, -p.Y},
+		{-p.Y, p.X},
+		{-p.X, p.Y},
+		{p.Y, p.X},
+		{p.X, -p.Y},
+		{-p.Y, -p.X},
+	}
 }
 
 func parse(filename string) Graph {
@@ -59,7 +84,6 @@ func parse(filename string) Graph {
 	defer input.Close()
 
 	scanner := bufio.NewScanner(input)
-
 	graph := Graph{}
 
 	for scanner.Scan() {
@@ -77,57 +101,32 @@ func parse(filename string) Graph {
 	return graph
 }
 
-func pruneOuterNodes(graph Graph) Graph {
-	toDelete := []string{}
-
-	for node, neighbours := range graph {
-		if len(neighbours) < 4 {
-			toDelete = append(toDelete, node)
-		}
-	}
-
-	for _, node := range toDelete {
-		graph.DeleteNode(node)
-	}
-
-	return graph
-}
-
 func unfold(graph Graph) map[string]Point {
-	coords := map[string]Point{}
+	start := graph.FindCorner()
+	coords := map[string]Point{start: {0, 0}}
 
-	startCorner := graph.FindCorner()
-	coords[startCorner] = Point{0, 0}
-
-	neighbours := graph.GetNeighbours(startCorner)
-	coords[neighbours[0]] = Point{1, 0}
-
-	row := []string{startCorner, neighbours[0]}
-	curr := neighbours[0]
-	for len(graph[curr]) != 2 {
-		for _, next := range graph.GetNeighbours(curr) {
+	row := []string{start}
+	for curr := start; len(row) == 1 || len(graph[curr]) != 2; {
+		for next := range graph[curr] {
 			if _, placed := coords[next]; !placed && len(graph[next]) <= 3 {
-				coords[next] = Point{coords[curr].X + 1, coords[curr].Y}
-				curr = next
+				coords[next] = Point{len(row), 0}
 				row = append(row, next)
+				curr = next
 				break
 			}
 		}
 	}
 
-	for {
-		nextRow := []string{}
+	for len(row) > 0 {
+		var nextRow []string
 		for _, node := range row {
-			for _, next := range graph.GetNeighbours(node) {
+			for next := range graph[node] {
 				if _, placed := coords[next]; !placed {
-					coords[next] = Point{coords[node].X, coords[node].Y + 1}
+					coords[next] = coords[node].Add(Point{0, 1})
 					nextRow = append(nextRow, next)
 					break
 				}
 			}
-		}
-		if len(nextRow) == 0 {
-			break
 		}
 		row = nextRow
 	}
@@ -135,30 +134,20 @@ func unfold(graph Graph) map[string]Point {
 	return coords
 }
 
-func transform(p Point, dir int) Point {
-	if dir >= 4 {
-		p.X = -p.X
-	}
-
-	for i := 0; i < dir%4; i++ {
-		p = Point{p.Y, -p.X}
-	}
-	return p
-}
-
-func align(coords map[string]Point, t1, t2, t3 Point, queryID string) Point {
+func align(coords map[string]Point, anchors map[string]Point, queryID string) Point {
 	for dir := range 8 {
-		p1 := transform(coords["1"], dir)
-		p2 := transform(coords["2"], dir)
-		p3 := transform(coords["3"], dir)
+		offset := anchors["1"].Sub(coords["1"].Orientations()[dir])
 
-		dx := t1.X - p1.X
-		dy := t1.Y - p1.Y
+		matched := true
+		for id, target := range anchors {
+			if coords[id].Orientations()[dir].Add(offset) != target {
+				matched = false
+				break
+			}
+		}
 
-		if p2.X+dx == t2.X && p2.Y+dy == t2.Y &&
-			p3.X+dx == t3.X && p3.Y+dy == t3.Y {
-			target := transform(coords[queryID], dir)
-			return Point{target.X + dx, target.Y + dy}
+		if matched {
+			return coords[queryID].Orientations()[dir].Add(offset)
 		}
 	}
 
@@ -168,24 +157,26 @@ func align(coords map[string]Point, t1, t2, t3 Point, queryID string) Point {
 func part1(graph Graph) string {
 	graph = graph.Clone()
 	for len(graph) > 1 {
-		graph = pruneOuterNodes(graph)
+		graph.PruneOuterNodes()
 	}
 
-	return slices.Collect(maps.Keys(graph))[0]
+	for node := range graph {
+		return node
+	}
+	
+	return ""
 }
 
 func part2(graph Graph) string {
 	coords := unfold(graph)
 
-	result := align(
-		coords,
-		Point{47, 30},
-		Point{29, 59},
-		Point{56, 35},
-		"2026",
-	)
-	
+	anchors := map[string]Point{
+		"1": {47, 30},
+		"2": {29, 59},
+		"3": {56, 35},
+	}
 
+	result := align(coords, anchors, "2026")
 	return fmt.Sprintf("%d,%d", result.X, result.Y)
 }
 
